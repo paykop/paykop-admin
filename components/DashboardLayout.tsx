@@ -1,7 +1,7 @@
 // src/components/DashboardLayout.tsx
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/useAuth";
 import { useUserStore } from "../store/useUserStore";
@@ -14,40 +14,57 @@ interface DashboardLayoutProps {
   children: React.ReactNode;
 }
 
+const SIDEBAR_STORAGE_KEY = "paykop_sidebar_collapsed";
+const sidebarListeners = new Set<() => void>();
+
+function subscribeSidebarCollapsed(listener: () => void) {
+  sidebarListeners.add(listener);
+  const handleStorage = (e: StorageEvent) => {
+    if (e.key === SIDEBAR_STORAGE_KEY) listener();
+  };
+  window.addEventListener("storage", handleStorage);
+  return () => {
+    sidebarListeners.delete(listener);
+    window.removeEventListener("storage", handleStorage);
+  };
+}
+
+function getSidebarCollapsedSnapshot(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function getSidebarCollapsedServerSnapshot(): boolean {
+  return false;
+}
+
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const router = useRouter();
   const { isLoaded, isSignedIn, sessionStatus, getToken, refreshSession, logout } = useAuth();
   const { backendUser, loading, error, fetchProfile } = useUserStore();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const collapsed = useSyncExternalStore(
+    subscribeSidebarCollapsed,
+    getSidebarCollapsedSnapshot,
+    getSidebarCollapsedServerSnapshot
+  );
 
-  // Restore saved desktop collapsed preference
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("paykop_sidebar_collapsed");
-      if (saved !== null) {
-        setCollapsed(saved === "true");
-      }
-    } catch {
-      // Ignore localStorage errors
-    }
-  }, []);
-
-  const toggleSidebar = () => {
+  const toggleSidebar = useCallback(() => {
     if (typeof window !== "undefined" && window.innerWidth < 768) {
       setMobileOpen((prev) => !prev);
     } else {
-      setCollapsed((prev) => {
-        const next = !prev;
-        try {
-          localStorage.setItem("paykop_sidebar_collapsed", String(next));
-        } catch {
-          // Ignore
-        }
-        return next;
-      });
+      const next = !getSidebarCollapsedSnapshot();
+      try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore
+      }
+      sidebarListeners.forEach((listener) => listener());
     }
-  };
+  }, []);
 
   // Keyboard shortcut Ctrl+B / Cmd+B to toggle sidebar
   useEffect(() => {
@@ -63,7 +80,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [toggleSidebar]);
 
   useEffect(() => {
     if (isLoaded && sessionStatus === "unauthenticated") {

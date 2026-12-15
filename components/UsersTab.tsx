@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import {
   Loader2, Edit, Eye, Mail, Phone, MapPin, ShieldCheck, ShieldOff,
   User, CalendarDays, BadgeCheck, CreditCard, LinkIcon, FileText,
-  LogIn, Star, Trophy, Award, Handshake, UserCog, X,
+  LogIn, Star, Trophy, Award, Handshake, UserCog,
 } from "lucide-react";
 import Link from "next/link";
 import SafeImage from "./SafeImage";
