@@ -16,14 +16,22 @@ interface AdminKycStore {
   selected: KycSubmission | null;
   error: string | null;
   statusFilter: string;
+  verticalFilter: string;
   setStatusFilter: (status: string) => void;
+  setVerticalFilter: (vertical: string) => void;
   fetchSubmissions: (
     getToken: () => Promise<string | null>,
     page?: number,
     limit?: number,
-    status?: string
+    status?: string,
+    vertical?: string
   ) => Promise<void>;
   fetchDetail: (getToken: () => Promise<string | null>, id: number | string) => Promise<void>;
+  fetchDetailByUser: (
+    getToken: () => Promise<string | null>,
+    userId: string,
+    submissionId?: number | null
+  ) => Promise<KycSubmission | null>;
   approve: (getToken: () => Promise<string | null>, id: number | string) => Promise<void>;
   reject: (
     getToken: () => Promise<string | null>,
@@ -41,16 +49,19 @@ export const useAdminKycStore = create<AdminKycStore>((set, get) => ({
   selected: null,
   error: null,
   statusFilter: "all",
+  verticalFilter: "all",
 
   setStatusFilter: (status) => set({ statusFilter: status }),
+  setVerticalFilter: (vertical) => set({ verticalFilter: vertical }),
 
-  fetchSubmissions: async (getToken, page = 1, limit = 20, status) => {
+  fetchSubmissions: async (getToken, page = 1, limit = 20, status, vertical) => {
     set({ loading: true, error: null });
     try {
       const token = await getToken();
       if (!token) throw new Error("No token");
       const filter = status !== undefined ? status : get().statusFilter;
-      const resp = await fetchKycSubmissions(token, page, limit, filter);
+      const vert = vertical !== undefined ? vertical : get().verticalFilter;
+      const resp = await fetchKycSubmissions(token, page, limit, filter, vert);
       set({ submissions: resp.submissions || [], total: resp.total || 0 });
     } catch (err: unknown) {
       set({ error: getErrorMessage(err, "Failed to fetch KYC submissions"), submissions: [] });
@@ -68,6 +79,28 @@ export const useAdminKycStore = create<AdminKycStore>((set, get) => ({
       set({ selected: detail });
     } catch (err: unknown) {
       set({ error: getErrorMessage(err, "Failed to fetch KYC detail") });
+    } finally {
+      set({ detailsLoading: false });
+    }
+  },
+
+  fetchDetailByUser: async (getToken, userId, submissionId) => {
+    set({ detailsLoading: true, error: null, selected: null });
+    try {
+      const token = await getToken();
+      if (!token) throw new Error("No token");
+      if (submissionId) {
+        const detail = await fetchKycSubmission(token, submissionId);
+        set({ selected: detail });
+        return detail;
+      }
+      const resp = await fetchKycSubmissions(token, 1, 1, undefined, "farm", userId);
+      const match = resp.submissions?.[0] ?? null;
+      set({ selected: match });
+      return match;
+    } catch (err: unknown) {
+      set({ error: getErrorMessage(err, "Failed to fetch KYC detail") });
+      return null;
     } finally {
       set({ detailsLoading: false });
     }
