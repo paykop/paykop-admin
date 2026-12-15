@@ -8,14 +8,25 @@ export const kycDocumentSchema = z.object({
   uploaded_at: z.string().optional(),
 }).passthrough();
 
+export const farmKycDetailsSchema = z.object({
+  farm_name: z.string().optional().nullable(),
+  village: z.string().optional().nullable(),
+  district: z.string().optional().nullable(),
+  state: z.string().optional().nullable(),
+  land_area_acres: z.union([z.number(), z.string()]).optional().nullable(),
+}).passthrough();
+
 export const kycSubmissionSchema = z.object({
   id: z.number(),
   seller_user_id: z.string(),
   status: z.string(),
+  vertical: z.string().optional().nullable(),
   category_kind: z.string().optional().nullable(),
   primary_category_id: z.number().optional().nullable(),
   gstin: z.string().optional().nullable(),
   pan: z.string().optional().nullable(),
+  aadhaar_last4: z.string().optional().nullable(),
+  farm_details: farmKycDetailsSchema.optional().nullable(),
   documents: z.array(kycDocumentSchema).optional().default([]),
   rejection_reason: z.string().optional().nullable(),
   reviewed_by: z.string().optional().nullable(),

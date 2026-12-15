@@ -9,11 +9,13 @@ import {
 export async function fetchFarmSellers(
   _token: string,
   status?: string,
-  search?: string
+  search?: string,
+  kycStatus?: string
 ): Promise<FarmSellerListResponse> {
   const params: Record<string, string> = {};
   if (status && status !== "all") params.status = status;
   if (search && search.trim() !== "") params.search = search.trim();
+  if (kycStatus && kycStatus !== "all") params.kyc_status = kycStatus;
 
   return apiRequest("/api/v1/farm/admin/sellers", farmSellerListResponseSchema, {
     params,

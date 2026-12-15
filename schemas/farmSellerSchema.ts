@@ -14,6 +14,7 @@ export const farmSellerItemSchema = z.object({
   phone: z.string().nullable().optional(),
   email: z.string().nullable().optional(),
   kyc_status: z.string().optional().default("unverified"),
+  kyc_submission_id: z.number().nullable().optional(),
 });
 
 export const farmSellerListResponseSchema = z.object({
