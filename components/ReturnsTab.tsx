@@ -57,7 +57,6 @@ export default function ReturnsTab() {
     error,
     setStatusFilter,
     setVerticalFilter,
-    setPage,
     selectReturn,
     fetchReturns,
     resolveReturnAction,
