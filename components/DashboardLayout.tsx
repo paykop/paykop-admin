@@ -52,19 +52,23 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     getSidebarCollapsedServerSnapshot
   );
 
+  const toggleCollapsed = useCallback(() => {
+    const next = !getSidebarCollapsedSnapshot();
+    try {
+      localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+    } catch {
+      // Ignore
+    }
+    sidebarListeners.forEach((listener) => listener());
+  }, []);
+
   const toggleSidebar = useCallback(() => {
     if (typeof window !== "undefined" && window.innerWidth < 768) {
       setMobileOpen((prev) => !prev);
     } else {
-      const next = !getSidebarCollapsedSnapshot();
-      try {
-        localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
-      } catch {
-        // Ignore
-      }
-      sidebarListeners.forEach((listener) => listener());
+      toggleCollapsed();
     }
-  }, []);
+  }, [toggleCollapsed]);
 
   // Keyboard shortcut Ctrl+B / Cmd+B to toggle sidebar
   useEffect(() => {
@@ -192,17 +196,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         mobileOpen={mobileOpen}
         onClose={() => setMobileOpen(false)}
         collapsed={collapsed}
-        onToggleCollapse={() => {
-          setCollapsed((prev) => {
-            const next = !prev;
-            try {
-              localStorage.setItem("paykop_sidebar_collapsed", String(next));
-            } catch {
-              // Ignore
-            }
-            return next;
-          });
-        }}
+        onToggleCollapse={toggleCollapsed}
       />
 
       <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden">
